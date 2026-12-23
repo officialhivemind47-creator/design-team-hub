@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' blob: data:; frame-src blob:; connect-src http: https:; object-src 'none'; base-uri 'none'">
+<title>Design Team Hub</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<section id="loginView" class="login-wrap">
+  <div class="login-card">
+    <div class="brand"><span class="brand-mark">DH</span>
+      <div><h1>Design Team Hub</h1><p>Team ka kaam, ek hi jagah.</p></div>
+    </div>
+
+    <p class="muted small">Koi alag server nahi — app seedha team ke private GitHub repo
+      se connect hoti hai. Har banda apne GitHub account se login karega.</p>
+    <div class="form-grid">
+      <label class="field"><span>Repo owner</span>
+        <input id="repoOwnerInput" type="text" placeholder="officialhivemind47-creator" autocomplete="off"></label>
+      <label class="field"><span>Repo naam</span>
+        <input id="repoNameInput" type="text" placeholder="design-team-hub" autocomplete="off"></label>
+    </div>
+    <label class="field"><span>GitHub OAuth Client ID (public — secret nahi)</span>
+      <input id="clientIdInput" type="text" placeholder="OAuth App ka Client ID yahan daalo" autocomplete="off"></label>
+
+    <button id="loginGithubBtn" class="btn primary big" type="button" hidden>GitHub se login karo</button>
+    <div id="deviceCodeBox" class="token-box" hidden>
+      <p>Browser mein <strong>github.com/login/device</strong> khula hoga. Ye code daalo:</p>
+      <p><strong id="deviceCode" style="font-size:28px;letter-spacing:3px"></strong></p>
+      <p class="muted small">Authorize karte hi app khud login kar lega. Code kisi ko mat bhejo.</p>
+    </div>
+
+    <details class="token-box">
+      <summary>GitHub token se login karo</summary>
+      <p class="muted small">Apna fine-grained GitHub token (sirf is repo, Contents read/write)
+        paste karo. Token is PC par encrypted save hota hai, kahin bheja nahi jata.</p>
+      <label class="field"><span>GitHub token</span>
+        <input id="tokenPasteInput" type="password" placeholder="github_pat_… (token yahan paste karo)" autocomplete="off">
+      </label>
+      <button id="tokenPasteBtn" class="btn" type="button">Token se login</button>
+    </details>
+
+    <div class="divider"><span>ya</span></div>
+    <button id="demoBtn" class="btn demo big" type="button">Demo / offline mode dekho (sample data)</button>
+    <p class="muted small">Demo mein sirf sample data hai — kuch save nahi hota, asal team files nahi dikhti.</p>
+    <p id="loginError" class="error" role="alert"></p>
+  </div>
+</section>
+
+<!-- ============ APP ============ -->
+<div id="appView" class="app" hidden>
+  <div id="demoBanner" class="demo-banner" hidden>
+    DEMO MODE — sample data hai, kuch bhi save nahi ho raha. Asal kaam ke liye GitHub se login karo.
+  </div>
+
+  <header class="topbar">
+    <div class="brand small-brand"><span class="brand-mark">DH</span>
+      <div><strong>Design Team Hub</strong><span id="meLabel" class="muted small"></span></div>
+    </div>
+    <label class="search"><span class="sr">Search</span>
+      <input id="searchInput" type="search" placeholder="File dhundo… (title, tag, naam)">
+    </label>
+    <div class="row gap">
+      <button id="syncBtn" class="btn ghost" type="button" title="GitHub repo se fresh data lao">Sync / Refresh</button>
+      <button id="importBtn" class="btn ghost" type="button" title="Repo ki purani files hub mein lao">Purani files import karo</button>
+      <button id="uploadBtn" class="btn primary" type="button">+ Apna kaam upload karo</button>
+      <button id="settingsBtn" class="btn ghost" type="button">Settings</button>
+      <button id="logoutBtn" class="btn ghost" type="button">Logout</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <h2>Team</h2>
+      <nav id="memberList" class="member-list" aria-label="Team members"></nav>
+
+      <div class="side-head"><h2>Folders</h2>
+        <button id="newFolderBtn" class="btn tiny" type="button">+ New folder</button>
+      </div>
+      <nav id="folderList" class="folder-list" aria-label="Folders"></nav>
+
+      <h2>Recent activity</h2>
+      <ul id="activityFeed" class="activity"></ul>
+    </aside>
+
+    <main class="main">
+      <section class="stats" aria-label="Dashboard stats">
+        <div class="stat"><strong id="statFiles">0</strong><span>Files</span></div>
+        <div class="stat"><strong id="statMembers">0</strong><span>Team members</span></div>
+        <div class="stat"><strong id="statInReview">0</strong><span>In review</span></div>
+        <div class="stat"><strong id="statApproved">0</strong><span>Approved / Delivered</span></div>
+        <div class="stat"><strong id="statPendingSync">0</strong><span>GitHub par synced</span></div>
+      </section>
+
+      <section class="filters" aria-label="Filters">
+        <label>Status
+          <select id="statusFilter">
+            <option value="">Sab status</option>
+            <option value="draft">Draft</option>
+            <option value="in-review">In review</option>
+            <option value="approved">Approved</option>
+            <option value="delivered">Delivered</option>
+          </select>
+        </label>
+        <label>Tool
+          <select id="toolFilter"><option value="">Sab tools</option></select>
+        </label>
+        <label>Member
+          <select id="memberFilter"><option value="">Sab members</option></select>
+        </label>
+        <label>Sort
+          <select id="sortSelect">
+            <option value="pinned">Pinned pehle</option>
+            <option value="recent">Recent pehle</option>
+            <option value="name">Naam (A–Z)</option>
+          </select>
+        </label>
+        <button id="viewToggleBtn" class="btn ghost" type="button">List view</button>
+        <button id="refreshBtn" class="btn ghost" type="button">Refresh</button>
+      </section>
+
+      <p id="filesError" class="error" role="alert"></p>
+      <section id="fileGrid" class="file-grid" aria-label="Files"></section>
+      <p id="emptyState" class="empty" hidden>Yahan abhi koi file nahi hai. Pehli file upload karo!</p>
+    </main>
+
+    <!-- Preview drawer -->
+    <aside id="previewPane" class="preview" hidden aria-label="File preview">
+      <div class="preview-head">
+        <div><h2 id="previewTitle">Preview</h2><p id="previewMeta" class="muted small"></p></div>
+        <button id="previewCloseBtn" class="btn ghost" type="button" aria-label="Preview band karo">✕</button>
+      </div>
+      <div id="previewContent" class="preview-content"></div>
+      <p id="previewError" class="error" role="alert"></p>
+
+      <div class="preview-actions">
+        <label>Status
+          <select id="previewStatus">
+            <option value="draft">Draft</option>
+            <option value="in-review">In review</option>
+            <option value="approved">Approved</option>
+            <option value="delivered">Delivered</option>
+          </select>
+        </label>
+        <button id="pinBtn" class="btn ghost" type="button">Pin karo</button>
+        <button id="downloadBtn" class="btn ghost" type="button">Download</button>
+        <button id="sourceLinkBtn" class="btn ghost" type="button" hidden>Source link kholo</button>
+      </div>
+
+      <details class="edit-box">
+        <summary>Metadata edit karo</summary>
+        <label class="field"><span>Title</span><input id="editTitle" type="text"></label>
+        <label class="field"><span>Tool</span><input id="editTool" type="text" placeholder="Figma / HTML / Canva…"></label>
+        <label class="field"><span>Tags (comma se alag)</span><input id="editTags" type="text"></label>
+        <label class="field"><span>Notes</span><textarea id="editNotes" rows="3"></textarea></label>
+        <label class="field"><span>Source link</span><input id="editSourceUrl" type="url" placeholder="https://…"></label>
+        <button id="editSaveBtn" class="btn primary" type="button">Save karo</button>
+      </details>
+
+      <div class="row gap wrap">
+        <label class="btn ghost file-label">New version upload
+          <input id="versionFileInput" type="file" hidden>
+        </label>
+        <button id="deleteFileBtn" class="btn danger" type="button">File delete karo</button>
+      </div>
+      <p id="versionInfo" class="muted small"></p>
+
+      <h3>Comments</h3>
+      <ul id="commentsList" class="comments"></ul>
+      <label class="field"><span>Apna comment likho</span>
+        <textarea id="commentInput" rows="2" placeholder="Feedback do…"></textarea>
+      </label>
+      <button id="commentBtn" class="btn primary" type="button">Comment bhejo</button>
+    </aside>
+  </div>
+</div>
+
+<!-- ============ UPLOAD MODAL ============ -->
+<div id="uploadModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="uploadHeading">
+  <div class="modal-card">
+    <div class="preview-head"><h2 id="uploadHeading">Apna kaam upload karo</h2>
+      <button id="uploadCloseBtn" class="btn ghost" type="button" aria-label="Band karo">✕</button></div>
+    <div id="dropZone" class="drop-zone" tabindex="0">
+      <p><strong>File yahan drag &amp; drop karo</strong><br><span class="muted">ya click karke choose karo</span></p>
+      <p id="chosenFileLabel" class="muted small"></p>
+      <input id="fileInput" type="file" hidden>
+    </div>
+    <div class="form-grid">
+      <label class="field"><span>Title *</span><input id="uploadTitle" type="text" placeholder="Masalan: Home Screen UI — v2"></label>
+      <label class="field"><span>Tool</span><input id="uploadTool" type="text" placeholder="Figma / HTML / Canva / Photoshop…"></label>
+      <label class="field"><span>Status</span>
+        <select id="uploadStatus">
+          <option value="draft">Draft</option><option value="in-review">In review</option>
+          <option value="approved">Approved</option><option value="delivered">Delivered</option>
+        </select></label>
+      <label class="field"><span>Member section</span><select id="uploadMember"></select></label>
+      <label class="field"><span>Folder</span><select id="uploadFolder"></select></label>
+      <label class="field"><span>Tags (comma se alag)</span><input id="uploadTags" type="text" placeholder="ui, home, final"></label>
+      <label class="field full"><span>Source link (Figma/Canva waghera)</span><input id="uploadSourceUrl" type="url" placeholder="https://…"></label>
+      <label class="field full"><span>Notes</span><textarea id="uploadNotes" rows="3" placeholder="Team ko kuch batana hai?"></textarea></label>
+    </div>
+    <div class="progress" hidden id="uploadProgressWrap"><div id="uploadProgress" class="progress-bar"></div></div>
+    <p id="uploadError" class="error" role="alert"></p>
+    <div class="row gap end">
+      <button id="uploadCancelBtn" class="btn ghost" type="button">Cancel</button>
+      <button id="uploadSubmitBtn" class="btn primary" type="button">Upload karo</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ FOLDER MODAL ============ -->
+<div id="folderModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="folderHeading">
+  <div class="modal-card small-card">
+    <h2 id="folderHeading">New folder</h2>
+    <label class="field"><span>Folder ka naam</span><input id="folderNameInput" type="text" placeholder="Masalan: UI Designs"></label>
+    <label class="field"><span>Kis member ke section mein?</span><select id="folderMemberSelect"></select></label>
+    <p id="folderError" class="error" role="alert"></p>
+    <div class="row gap end">
+      <button id="folderCancelBtn" class="btn ghost" type="button">Cancel</button>
+      <button id="folderSubmitBtn" class="btn primary" type="button">Save karo</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SETTINGS MODAL ============ -->
+<div id="settingsModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="settingsHeading">
+  <div class="modal-card small-card">
+    <div class="preview-head"><h2 id="settingsHeading">Settings</h2>
+      <button id="settingsCloseBtn" class="btn ghost" type="button" aria-label="Band karo">✕</button></div>
+    <label class="field"><span>Repo owner</span>
+      <input id="settingsRepoOwner" type="text" placeholder="officialhivemind47-creator"></label>
+    <label class="field"><span>Repo naam</span>
+      <input id="settingsRepoName" type="text" placeholder="design-team-hub"></label>
+    <label class="field"><span>GitHub OAuth Client ID</span>
+      <input id="settingsClientId" type="text" placeholder="OAuth App ka Client ID"></label>
+    <p class="muted small">Data seedha is private GitHub repo mein save hota hai — koi alag server nahi.</p>
+    <p class="muted small">Auto-update abhi band hai (placeholder). Naya version installer se milega.</p>
+    <div class="row gap end">
+      <button id="settingsLogoutBtn" class="btn danger" type="button">Logout</button>
+      <button id="settingsSaveBtn" class="btn primary" type="button">Save karo</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="github.js"></script>
+<script src="demo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
