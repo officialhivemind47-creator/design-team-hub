@@ -623,6 +623,7 @@
       try { await loginWithToken(token); }
       catch (e) { await saveToken(null); $('loginError').textContent = 'Login fail: ' + e.message; }
     });
+    if ($('guestBtn')) $('guestBtn').addEventListener('click', () => startGuest().catch((e) => showLogin(e.message)));
     $('demoBtn').addEventListener('click', startDemo);
     $('logoutBtn').addEventListener('click', logout);
     $('settingsLogoutBtn').addEventListener('click', logout);
