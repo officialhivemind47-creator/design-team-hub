@@ -150,3 +150,7 @@ h1,h2,h3{margin:0 0 8px}
 }
 
 [hidden] { display: none !important; }
+
+.file-thumb.live{overflow:hidden;position:relative;background:#fff;padding:0}
+.file-thumb.live iframe{position:absolute;top:0;left:0;width:400%;height:440px;border:0;transform:scale(.25);transform-origin:top left;pointer-events:none;background:#fff}
+.file-thumb.live img{width:100%;height:100%;object-fit:cover}

@@ -252,6 +252,18 @@
     if (/\.(md|txt|json)$/.test(name)) return name.split('.').pop().toUpperCase();
     return 'FILE';
   }
+  function publicFileUrl(f) {
+    return 'https://cdn.jsdelivr.net/gh/officialhivemind47-creator/design-team-hub-data@main/' +
+      String(f.githubPath || '').split('/').map(encodeURIComponent).join('/');
+  }
+  function thumbHtml(f) {
+    const kind = fileKind(f);
+    if (!state.demo && f.githubPath && kind === 'HTML')
+      return '<div class="file-thumb live"><iframe loading="lazy" sandbox="allow-scripts" tabindex="-1" title="" src="' + esc(publicFileUrl(f)) + '"></iframe></div>';
+    if (!state.demo && f.githubPath && kind === 'IMAGE')
+      return '<div class="file-thumb live"><img loading="lazy" alt="" src="' + esc(publicFileUrl(f)) + '"></div>';
+    return '<div class="file-thumb">' + esc(kind) + (f.pinned ? ' 📌' : '') + '</div>';
+  }
   function renderFiles() {
     const list = visibleFiles();
     $('fileGrid').className = 'file-grid' + (state.listView ? ' list' : '');
@@ -260,7 +272,7 @@
       const owner = memberById(f.memberId); const folder = folderById(f.folderId);
       const sync = f.syncStatus || 'synced';
       return '<button type="button" class="file-card" data-file="' + esc(f.id) + '">' +
-        '<div class="file-thumb">' + esc(fileKind(f)) + (f.pinned ? ' 📌' : '') + '</div>' +
+        thumbHtml(f) +
         '<h3>' + esc(f.title || f.fileName) + '</h3>' +
         '<div class="muted small">' + esc(owner ? owner.name : '') +
         (folder ? ' · 📁 ' + esc(folder.name) : '') + ' · v' + esc(f.version || 1) +
@@ -479,13 +491,12 @@
     const kind = fileKind(f);
     try {
       if (kind === 'HTML') {
-        const text = await (await contentBlob()).text();
         box.innerHTML = '';
         const frame = document.createElement('iframe');
         frame.title = 'HTML preview: ' + (f.title || f.fileName);
-        // Sandboxed: scripts chal sakte hain lekin same-origin access nahi.
         frame.setAttribute('sandbox', 'allow-scripts');
-        frame.srcdoc = text;
+        if (!state.demo && f.githubPath) frame.src = publicFileUrl(f);
+        else frame.srcdoc = await (await contentBlob()).text();
         box.appendChild(frame);
       } else if (kind === 'IMAGE' && !state.demo) {
         state.previewBlobUrl = URL.createObjectURL(await contentBlob());
