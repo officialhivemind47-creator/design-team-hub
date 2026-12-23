@@ -357,10 +357,10 @@
       }
       // Auto-sync: repo ki har asal file Sync par dikhe, chahe uska .hub
       // metadata bana ho ya na ho. Manual "import" dabana lazmi nahi.
-      const skipRepoFile = /(^|\/)(\.gitkeep|README\.md|hub\.json)$/i;
+      const skipRepoFile = /(^|\/)(\.gitkeep|README\.md|hub\.json)$/i; const appCodeFile = /^(index\.html|app\.js|github\.js|demo\.js|styles\.css)$/i;
       for (const blob of blobs) {
         if (blob.path.includes('/.hub/') || knownPaths.has(blob.path) ||
-            skipRepoFile.test(blob.path)) continue;
+            skipRepoFile.test(blob.path) || appCodeFile.test(blob.path)) continue;
         const meta = repoFileMeta(blob, me);
         files.push(normalizeFile(meta, blob.size));
         if (meta.folderId && meta.folderName) {
