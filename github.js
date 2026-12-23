@@ -357,10 +357,10 @@
       }
       // Auto-sync: repo ki har asal file Sync par dikhe, chahe uska .hub
       // metadata bana ho ya na ho. Manual "import" dabana lazmi nahi.
-      const skipRepoFile = /(^|\/)(\.gitkeep|README\.md|hub\.json)$/i; const appCodeFile = /^(index\.html|app\.js|github\.js|demo\.js|styles\.css)$/i;
+      const skipRepoFile = /(^|\/)(\.gitkeep|README\.md|hub\.json)$/i; const appCodeFile = /^(index\.html|app\.js|github\.js|demo\.js|styles\.css)$/i; const uiFileOnly = /\.(html?|png|jpe?g|webp|gif|svg|pdf|fig|sketch|xd|psd|ai)$/i; // idhar sirf UIs nazar ayen
       for (const blob of blobs) {
         if (blob.path.includes('/.hub/') || knownPaths.has(blob.path) ||
-            skipRepoFile.test(blob.path) || appCodeFile.test(blob.path)) continue;
+            skipRepoFile.test(blob.path) || appCodeFile.test(blob.path) || !uiFileOnly.test(blob.path)) continue;
         const meta = repoFileMeta(blob, me);
         files.push(normalizeFile(meta, blob.size));
         if (meta.folderId && meta.folderName) {
@@ -502,10 +502,10 @@
           } catch (_) { /* ignore */ }
         }
       }
-      const skip = /(^|\/)(\.gitkeep|README\.md|hub\.json)$/i;
+      const skip = /(^|\/)(\.gitkeep|README\.md|hub\.json)$/i; const uiOnly = /\.(html?|png|jpe?g|webp|gif|svg|pdf|fig|sketch|xd|psd|ai)$/i; const appCode = /^(index\.html|app\.js|github\.js|demo\.js|styles\.css)$/i;
       let imported = 0;
       for (const blob of blobs) {
-        if (blob.path.includes('/.hub/') || knownPaths.has(blob.path) || skip.test(blob.path)) continue;
+        if (blob.path.includes('/.hub/') || knownPaths.has(blob.path) || skip.test(blob.path) || appCode.test(blob.path) || !uiOnly.test(blob.path)) continue;
         const parts = blob.path.split('/');
         let member = memberByName(parts[0]);
         let folderName = '';
