@@ -11,7 +11,7 @@
     demo: false, token: null,
     settings: {
       owner: (localStorage.getItem('dth-repo-owner') === 'Gamingbeast514' ? window.HubGitHub.DEFAULT_OWNER : localStorage.getItem('dth-repo-owner')) || window.HubGitHub.DEFAULT_OWNER,
-      repo: localStorage.getItem('dth-repo-name') || window.HubGitHub.DEFAULT_REPO,
+      repo: (localStorage.getItem('dth-repo-name') === 'design-team-hub' ? window.HubGitHub.DEFAULT_REPO : localStorage.getItem('dth-repo-name')) || window.HubGitHub.DEFAULT_REPO,
       clientId: localStorage.getItem('dth-oauth-client-id') || 'Ov23liDTQZf3r741Ro6O',
     },
     me: null, members: [], folders: [], files: [], activity: [],

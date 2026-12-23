@@ -28,7 +28,7 @@
     return String(fileName || '').replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim().split(/\s+/).map(w => known[w.toLowerCase()] || (w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
   }
   const DEFAULT_OWNER = 'officialhivemind47-creator';
-  const DEFAULT_REPO = 'design-team-hub';
+  const DEFAULT_REPO = 'design-team-hub-data';
   const MAX_FILE_BYTES = 95 * 1024 * 1024; // Contents API ~100MB hard limit
   const WARN_FILE_BYTES = 25 * 1024 * 1024;
   const STATUSES = ['draft', 'in-review', 'approved', 'delivered'];
