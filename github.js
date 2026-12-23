@@ -225,6 +225,12 @@
         { allow404: true });
     }
     async function getRawBytes(path) {
+      if (!settings().token) {
+        const s = settings();
+        const r = await fetchFn('https://cdn.jsdelivr.net/gh/' + s.owner + '/' + s.repo + '@' + s.branch + '/' + path.split('/').map(encodeURIComponent).join('/'));
+        if (!r.ok) throw new GitHubError('File load nahi hui.', r.status);
+        return new Uint8Array(await r.arrayBuffer());
+      }
       const res = await gh(contentsUrl(path) + '?ref=' + encodeURIComponent(settings().branch),
         { raw: true });
       const buf = await res.arrayBuffer();
@@ -253,6 +259,20 @@
         method: 'DELETE',
         json: { message, sha: meta.sha, branch: settings().branch },
       });
+    }
+    async function guestTree() {
+      // Guest view GitHub API nahi use karti (rate limit) — jsDelivr listing.
+      const s = settings();
+      const r = await fetchFn('https://data.jsdelivr.com/v1/packages/gh/' + s.owner + '/' + s.repo + '@' + s.branch + '?structure=flat');
+      if (!r.ok) throw new GitHubError('Files load nahi hui — kuch dair baad try karo.', r.status);
+      const j = await r.json();
+      return (j.files || []).map((f) => ({ path: String(f.name || '').replace(/^\//, ''), size: f.size || 0, type: 'blob' }));
+    }
+    async function guestJson(path) {
+      const s = settings();
+      const r = await fetchFn('https://cdn.jsdelivr.net/gh/' + s.owner + '/' + s.repo + '@' + s.branch + '/' + path.split('/').map(encodeURIComponent).join('/'));
+      if (!r.ok) return null;
+      return { data: await r.json(), sha: null, path };
     }
     async function getTree() {
       const s = settings();
@@ -318,7 +338,8 @@
     }
 
     async function bootstrap(me) {
-      const blobs = await getTree();
+      const guest = !settings().token && me && me.id === 'guest';
+      const blobs = guest ? await guestTree() : await getTree();
       const byPath = new Map(blobs.map((b) => [b.path, b]));
       const files = [];
       const folders = [];
@@ -330,7 +351,7 @@
         if (!member || parts[1] !== '.hub') continue;
         if (parts[2] === 'folders' && blob.path.endsWith('.json')) {
           try {
-            const { data } = await getJsonFile(blob.path);
+            const { data } = guest ? await guestJson(blob.path) : await getJsonFile(blob.path);
             if (!folders.some((f) => f.id === data.id)) {
               folders.push({ id: data.id, memberId: member.id, name: data.name });
             }
@@ -338,7 +359,7 @@
           } catch (_) { /* kharab marker ignore */ }
         } else if (parts.length === 3 && blob.path.endsWith('.json')) {
           try {
-            const { data } = await getJsonFile(blob.path);
+            const { data } = guest ? await guestJson(blob.path) : await getJsonFile(blob.path);
             data._metaPath = blob.path;
             if (data.githubPath) knownPaths.add(data.githubPath);
             const contentBlob = byPath.get(data.githubPath);
@@ -374,7 +395,7 @@
         }
       }
       let activity = [];
-      try {
+      if (!guest) try {
         const commits = await gh('/repos/' + repoPath() + '/commits?per_page=15&sha=' +
           encodeURIComponent(settings().branch));
         activity = (commits || []).map((c) => {
@@ -491,13 +512,14 @@
     }
 
     async function importExisting(me) {
+      const guest = false;
       const blobs = await getTree();
       const knownPaths = new Set();
       for (const blob of blobs) {
         const parts = blob.path.split('/');
         if (parts[1] === '.hub' && parts.length === 3 && blob.path.endsWith('.json')) {
           try {
-            const { data } = await getJsonFile(blob.path);
+            const { data } = guest ? await guestJson(blob.path) : await getJsonFile(blob.path);
             if (data.githubPath) knownPaths.add(data.githubPath);
           } catch (_) { /* ignore */ }
         }
