@@ -264,8 +264,23 @@
       return '<div class="file-thumb live"><img loading="lazy" alt="" src="' + esc(publicFileUrl(f)) + '"></div>';
     return '<div class="file-thumb">' + esc(kind) + (f.pinned ? ' 📌' : '') + '</div>';
   }
+
+  function inlineDataImages(text) {
+    // Kuch UIs images script se bharti hain (data-img + __IMGS map) jo
+    // sandboxed preview mein nahi chalta — images seedha src mein daal do.
+    const m = text.match(/__IMGS\s*=\s*(\{[\s\S]*?\});\s*document\.querySelectorAll/);
+    if (!m) return text;
+    let map;
+    try { map = JSON.parse(m[1]); } catch (_) { return text; }
+    return text.replace(/<img([^>]*?)data-img="([^"]+)"([^>]*?)>/g, (tag, a, id, b) => {
+      const uri = map[id];
+      if (!uri) return tag;
+      const clean = (a + b).replace(/\ssrc="[^"]*"/, '');
+      return '<img' + clean + ' src="' + uri + '">';
+    });
+  }
   async function loadThumbs() {
-    for (const frame of document.querySelectorAll('iframe[data-thumb-path]')) {
+    await Promise.all([...document.querySelectorAll('iframe[data-thumb-path]')].map(async (frame) => {
       const path = frame.getAttribute('data-thumb-path');
       try {
         const bytes = await gh.getRawBytes(path);
@@ -273,9 +288,9 @@
         const base = 'https://cdn.jsdelivr.net/gh/officialhivemind47-creator/design-team-hub-data@main/' +
           path.split('/').slice(0, -1).map(encodeURIComponent).join('/') + '/';
         text = text.replace(/<head([^>]*)>/i, '<head$1><base href="' + base + '">');
-        frame.srcdoc = text;
+        frame.srcdoc = inlineDataImages(text);
       } catch (_) { /* thumb na aye to card phir bhi khulta hai */ }
-    }
+    }));
   }
   function renderFiles() {
     const list = visibleFiles();
@@ -515,7 +530,7 @@
             f.githubPath.split('/').slice(0, -1).map(encodeURIComponent).join('/') + '/';
           text = text.replace(/<head([^>]*)>/i, '<head$1><base href="' + base + '">');
         }
-        frame.srcdoc = text;
+        frame.srcdoc = inlineDataImages(text);
         box.appendChild(frame);
       } else if (kind === 'IMAGE' && !state.demo) {
         state.previewBlobUrl = URL.createObjectURL(await contentBlob());

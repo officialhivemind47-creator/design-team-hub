@@ -227,7 +227,9 @@
     async function getRawBytes(path) {
       if (!settings().token) {
         const s = settings();
-        const r = await fetchFn('https://cdn.jsdelivr.net/gh/' + s.owner + '/' + s.repo + '@' + s.branch + '/' + path.split('/').map(encodeURIComponent).join('/'));
+        const enc = path.split('/').map(encodeURIComponent).join('/');
+        let r = await fetchFn('https://cdn.jsdelivr.net/gh/' + s.owner + '/' + s.repo + '@' + s.branch + '/' + enc);
+        if (!r.ok) r = await fetchFn('https://raw.githubusercontent.com/' + s.owner + '/' + s.repo + '/' + s.branch + '/' + enc);
         if (!r.ok) throw new GitHubError('File load nahi hui.', r.status);
         return new Uint8Array(await r.arrayBuffer());
       }
