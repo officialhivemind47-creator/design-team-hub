@@ -259,10 +259,23 @@
   function thumbHtml(f) {
     const kind = fileKind(f);
     if (!state.demo && f.githubPath && kind === 'HTML')
-      return '<div class="file-thumb live"><iframe loading="lazy" sandbox="allow-scripts" tabindex="-1" title="" src="' + esc(publicFileUrl(f)) + '"></iframe></div>';
+      return '<div class="file-thumb live"><iframe loading="lazy" sandbox="allow-scripts" tabindex="-1" title="" data-thumb-path="' + esc(f.githubPath) + '"></iframe></div>';
     if (!state.demo && f.githubPath && kind === 'IMAGE')
       return '<div class="file-thumb live"><img loading="lazy" alt="" src="' + esc(publicFileUrl(f)) + '"></div>';
     return '<div class="file-thumb">' + esc(kind) + (f.pinned ? ' 📌' : '') + '</div>';
+  }
+  async function loadThumbs() {
+    for (const frame of document.querySelectorAll('iframe[data-thumb-path]')) {
+      const path = frame.getAttribute('data-thumb-path');
+      try {
+        const bytes = await gh.getRawBytes(path);
+        let text = new TextDecoder().decode(bytes);
+        const base = 'https://cdn.jsdelivr.net/gh/officialhivemind47-creator/design-team-hub-data@main/' +
+          path.split('/').slice(0, -1).map(encodeURIComponent).join('/') + '/';
+        text = text.replace(/<head([^>]*)>/i, '<head$1><base href="' + base + '">');
+        frame.srcdoc = text;
+      } catch (_) { /* thumb na aye to card phir bhi khulta hai */ }
+    }
   }
   function renderFiles() {
     const list = visibleFiles();
@@ -287,6 +300,7 @@
     }).join('');
     $('fileGrid').querySelectorAll('[data-file]').forEach((card) =>
       card.addEventListener('click', () => openPreview(card.dataset.file)));
+    loadThumbs();
   }
 
   // ---------- folders ----------
@@ -495,8 +509,13 @@
         const frame = document.createElement('iframe');
         frame.title = 'HTML preview: ' + (f.title || f.fileName);
         frame.setAttribute('sandbox', 'allow-scripts');
-        if (!state.demo && f.githubPath) frame.src = publicFileUrl(f);
-        else frame.srcdoc = await (await contentBlob()).text();
+        let text = await (await contentBlob()).text();
+        if (!state.demo && f.githubPath) {
+          const base = 'https://cdn.jsdelivr.net/gh/officialhivemind47-creator/design-team-hub-data@main/' +
+            f.githubPath.split('/').slice(0, -1).map(encodeURIComponent).join('/') + '/';
+          text = text.replace(/<head([^>]*)>/i, '<head$1><base href="' + base + '">');
+        }
+        frame.srcdoc = text;
         box.appendChild(frame);
       } else if (kind === 'IMAGE' && !state.demo) {
         state.previewBlobUrl = URL.createObjectURL(await contentBlob());
