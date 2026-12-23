@@ -116,6 +116,14 @@
     showApp();
     toast('Login ho gaya. Khush aamdeed' + (state.me ? ', ' + state.me.name : '') + '!');
   }
+  async function startGuest() {
+    // Public view: bina login sirf UIs dekho, upload/comment ke liye token login.
+    state.demo = false; state.token = null;
+    state.me = { id: 'guest', name: 'Guest', title: 'Sirf dekh sakte hain' };
+    await loadBootstrap();
+    if (!state.me) state.me = { id: 'guest', name: 'Guest', title: 'Sirf dekh sakte hain' };
+    showApp();
+  }
   function startDemo() {
     const d = window.HubDemo;
     state.demo = true; state.token = null;
@@ -736,7 +744,7 @@
         await loadBootstrap(); showApp(); return;
       } catch (_) { await saveToken(null); }
     }
-    showLogin('');
+    try { await startGuest(); } catch (_) { showLogin(''); }
   }
   document.addEventListener('DOMContentLoaded', init);
 })();
