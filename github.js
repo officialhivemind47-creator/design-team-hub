@@ -22,6 +22,11 @@
     { id: 'saqiniazi028-creator', githubUsername: 'saqiniazi028-creator', name: 'Saqib', role: 'member', title: 'Designer', color: '#f59e0b' },
     { id: 'officialhivemind47-creator', githubUsername: 'officialhivemind47-creator', name: 'Danyal', role: 'admin', title: 'Designer', color: '#0ea5e9' },
   ];
+  // Har file ka naam usi UI ke naam par: femcura-ui-final -> FemCura UI Final
+  function prettyTitle(fileName) {
+    const known = { femcura:'FemCura', qirat:'Qirat', ui:'UI', ux:'UX', ai:'AI', app:'App', hub:'Hub', api:'API', ios:'iOS', html:'HTML' };
+    return String(fileName || '').replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim().split(/\s+/).map(w => known[w.toLowerCase()] || (w.charAt(0).toUpperCase() + w.slice(1))).join(' ');
+  }
   const DEFAULT_OWNER = 'officialhivemind47-creator';
   const DEFAULT_REPO = 'design-team-hub';
   const MAX_FILE_BYTES = 95 * 1024 * 1024; // Contents API ~100MB hard limit
@@ -302,7 +307,7 @@
       return {
         id: repoFileId(blob.path), memberId: member.id, memberName: member.name,
         folderId: folderName ? 'folder-' + slugify(member.name) + '-' + slugify(folderName) : null,
-        folderName, title: fileName.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '),
+        folderName, title: prettyTitle(fileName),
         fileName, mimeType: mimeFromName(fileName), sizeBytes: blob.size || 0,
         tool: /\.html?$/i.test(fileName) ? 'HTML' : '', status: 'draft',
         tags: ['imported'], notes: 'GitHub repo se sync hui file.', sourceUrl: '',
@@ -511,7 +516,7 @@
         const meta = {
           id: makeId('file'), memberId: member.id, memberName: member.name,
           folderId: folderName ? 'folder-' + slugify(member.name) + '-' + slugify(folderName) : null,
-          folderName, title: fileName.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '),
+          folderName, title: prettyTitle(fileName),
           fileName, mimeType: mimeFromName(fileName), sizeBytes: blob.size || 0,
           tool: /\.html?$/i.test(fileName) ? 'HTML' : '', status: 'draft',
           tags: ['imported'], notes: 'GitHub repo se import hui file.', sourceUrl: '',
@@ -525,7 +530,7 @@
     }
 
     return {
-      MEMBERS, DEFAULT_OWNER, DEFAULT_REPO, MAX_FILE_BYTES, WARN_FILE_BYTES,
+      MEMBERS, prettyTitle, DEFAULT_OWNER, DEFAULT_REPO, MAX_FILE_BYTES, WARN_FILE_BYTES,
       settings, repoPath, verifyLogin, startDeviceFlow, pollDeviceFlow,
       bootstrap, createFolder, updateMetadata, uploadFile, uploadVersion,
       importExisting, getRawBytes, deletePath, getTree,
@@ -574,7 +579,7 @@
   }
 
   return {
-    MEMBERS, DEFAULT_OWNER, DEFAULT_REPO, MAX_FILE_BYTES, WARN_FILE_BYTES, STATUSES,
+    MEMBERS, prettyTitle, DEFAULT_OWNER, DEFAULT_REPO, MAX_FILE_BYTES, WARN_FILE_BYTES, STATUSES,
     GitHubError, createClient, memberByUsername, memberByName, slugify,
     bytesToBase64, base64ToBytes, mimeFromName, encodePath,
   };

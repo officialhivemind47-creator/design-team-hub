@@ -349,7 +349,7 @@
     state.uploadFile = file;
     $('chosenFileLabel').textContent = file.name + ' · ' + fmtSize(file.size);
     if (!$('uploadTitle').value.trim()) {
-      $('uploadTitle').value = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
+      $('uploadTitle').value = window.HubGitHub.prettyTitle(file.name);
     }
     if (!$('uploadTool').value.trim() && /\.html?$/i.test(file.name)) $('uploadTool').value = 'HTML';
   }
