@@ -10,7 +10,7 @@
   const state = {
     demo: false, token: null,
     settings: {
-      owner: (localStorage.getItem('dth-repo-owner') === 'officialhivemind47-creator' ? window.HubGitHub.DEFAULT_OWNER : localStorage.getItem('dth-repo-owner')) || window.HubGitHub.DEFAULT_OWNER,
+      owner: (localStorage.getItem('dth-repo-owner') === 'Gamingbeast514' ? window.HubGitHub.DEFAULT_OWNER : localStorage.getItem('dth-repo-owner')) || window.HubGitHub.DEFAULT_OWNER,
       repo: localStorage.getItem('dth-repo-name') || window.HubGitHub.DEFAULT_REPO,
       clientId: localStorage.getItem('dth-oauth-client-id') || 'Ov23liDTQZf3r741Ro6O',
     },

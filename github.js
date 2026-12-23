@@ -22,7 +22,7 @@
     { id: 'saqiniazi028-creator', githubUsername: 'saqiniazi028-creator', name: 'Saqib', role: 'member', title: 'Designer', color: '#f59e0b' },
     { id: 'officialhivemind47-creator', githubUsername: 'officialhivemind47-creator', name: 'Danyal', role: 'admin', title: 'Designer', color: '#0ea5e9' },
   ];
-  const DEFAULT_OWNER = 'Gamingbeast514';
+  const DEFAULT_OWNER = 'officialhivemind47-creator';
   const DEFAULT_REPO = 'design-team-hub';
   const MAX_FILE_BYTES = 95 * 1024 * 1024; // Contents API ~100MB hard limit
   const WARN_FILE_BYTES = 25 * 1024 * 1024;
