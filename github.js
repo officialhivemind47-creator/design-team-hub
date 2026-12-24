@@ -263,8 +263,16 @@
       });
     }
     async function guestTree() {
-      // Guest view GitHub API nahi use karti (rate limit) — jsDelivr listing.
+      // Pehle GitHub API (fresh, bari files bhi), rate limit par jsDelivr.
       const s = settings();
+      try {
+        const r = await fetchFn('https://api.github.com/repos/' + s.owner + '/' + s.repo +
+          '/git/trees/' + encodeURIComponent(s.branch) + '?recursive=1');
+        if (r.ok) {
+          const j = await r.json();
+          return (j.tree || []).filter((t) => t.type === 'blob');
+        }
+      } catch (_) { /* jsDelivr fallback */ }
       const r = await fetchFn('https://data.jsdelivr.com/v1/packages/gh/' + s.owner + '/' + s.repo + '@' + s.branch + '?structure=flat');
       if (!r.ok) throw new GitHubError('Files load nahi hui — kuch dair baad try karo.', r.status);
       const j = await r.json();
